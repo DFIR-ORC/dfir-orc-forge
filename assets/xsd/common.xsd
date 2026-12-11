@@ -773,7 +773,7 @@
             <xs:annotation><xs:documentation>Full destination URI (scheme, user, password, host, port and path). Environment variables are expanded. Cannot be combined with server, path, user or password.</xs:documentation></xs:annotation>
         </xs:attribute>
         <xs:attribute name="Path" use="optional">
-            <xs:annotation><xs:documentation>Where files are uploaded on the server: for a share (filecopy, bits to file://) the share name and the folder in it (e.g. \Share\Collect), for bits over http(s) the virtual directory (e.g. /upload). '/' and '' are both accepted, DFIR-ORC turns them into the separator of the method. Environment variables are expanded. Refused with method="rest": paths come from the rest steps.</xs:documentation></xs:annotation>
+            <xs:annotation><xs:documentation>Where files are uploaded on the server: for a share (filecopy, bits to file://) the share name and the folder in it (e.g. \Share\Collect), for bits over http(s) the virtual directory (e.g. /upload). '/' and '\' are both accepted, DFIR-ORC turns them into the separator of the method. Environment variables are expanded. Refused with method="rest": paths come from the rest steps.</xs:documentation></xs:annotation>
             <xs:simpleType>
                 <xs:restriction base="xs:string">
                     <!-- DFIR-ORC also prepends a missing separator; requiring one (or a variable that may hold it)
