@@ -1104,7 +1104,7 @@
 
     <xs:simpleType name="SampleNameFormatType">
         <xs:restriction base="xs:string">
-            <xs:pattern value="(default|qualifierthenfrn)" />
+            <xs:pattern value="(default|qualifier_then_frn|qualifierthenfrn)" />
         </xs:restriction>
     </xs:simpleType>
 
@@ -1123,7 +1123,7 @@
             <xs:annotation><xs:documentation>Default data retrieval mode applied to all samples unless overridden: data, raw, or strings.</xs:documentation></xs:annotation>
         </xs:attribute>
         <xs:attribute name="samplenameformat" type="SampleNameFormatType" use="optional">
-            <xs:annotation><xs:documentation>Naming scheme for collected output files: default (FRN-prefixed) or qualifierthenfrn (qualifier-first naming).</xs:documentation></xs:annotation>
+            <xs:annotation><xs:documentation>Naming scheme for collected output files: default (FRN-prefixed) or qualifier_then_frn (qualifier-first naming, also written QualifierThenFrn since 10.4.1).</xs:documentation></xs:annotation>
         </xs:attribute>
     </xs:complexType>
 </xs:schema>
