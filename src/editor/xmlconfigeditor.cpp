@@ -26,14 +26,72 @@
 
 namespace {
 
+// Return the index just past the first 'terminator' found from 'from', or -1 when there is none yet
+qsizetype indexPast(const QString &content, qsizetype from, QStringView terminator)
+{
+    const qsizetype index = content.indexOf(terminator, from);
+    if (index < 0)
+        return -1;
+
+    return index + terminator.size();
+}
+
+// Return the index just past the '<!DOCTYPE ...>' starting at 'from', or -1 when it is not closed yet.
+// Its internal subset ('[...]') holds declarations ending with '>' that do not close it.
+qsizetype indexPastDoctype(const QString &content, qsizetype from)
+{
+    bool inSubset = false;
+    for (qsizetype i = from; i < content.size(); ++i) {
+        const QChar c = content.at(i);
+        if (c == u'[')
+            inSubset = true;
+        else if (c == u']')
+            inSubset = false;
+        else if (c == u'>' && !inSubset)
+            return i + 1;
+    }
+
+    return -1;
+}
+
+// Return the name of the root element, the first element after the prolog: the XML declaration, the
+// comments, the processing instructions and the DOCTYPE are skipped, so a header comment mentioning
+// '<upload>' is not taken for the root. The text is scanned rather than parsed: detection keeps working
+// while the document is typed and is not well-formed yet, only an unclosed prolog item stops it.
 std::optional<QString> getConfigIdentifier(const QString &content)
 {
-    QRegularExpression elementRegex("<([a-zA-Z_:][a-zA-Z0-9_:.-]*)");
+    static const QRegularExpression elementRegex("<([a-zA-Z_:][a-zA-Z0-9_:.-]*)");
 
-    QRegularExpressionMatch match = elementRegex.match(content);
-    if (match.hasMatch()) {
-        // The first capturing group contains the element name
-        return match.captured(1);
+    qsizetype index = content.indexOf(u'<');
+    while (index >= 0) {
+        const QStringView markup = QStringView(content).mid(index);
+
+        qsizetype next = -1;
+        if (markup.startsWith(u"<?")) {
+            next = indexPast(content, index + 2, u"?>");
+        } else if (markup.startsWith(u"<!--")) {
+            next = indexPast(content, index + 4, u"-->");
+        } else if (markup.startsWith(u"<!doctype", Qt::CaseInsensitive)) {
+            next = indexPastDoctype(content, index);
+        } else {
+            const QRegularExpressionMatch match = elementRegex.match(
+                content,
+                index,
+                QRegularExpression::NormalMatch,
+                QRegularExpression::AnchorAtOffsetMatchOption);
+            if (!match.hasMatch()) {
+                // A '<' that starts no name yet, as while typing: look further, as the former regex did
+                index = content.indexOf(u'<', index + 1);
+                continue;
+            }
+
+            return match.captured(1);
+        }
+
+        if (next < 0)
+            return {};
+
+        index = content.indexOf(u'<', next);
     }
 
     return {};
