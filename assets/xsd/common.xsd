@@ -764,7 +764,7 @@
             <xs:annotation><xs:documentation>If yes, use Background Intelligent Transfer Service (BITS) job management for upload.</xs:documentation></xs:annotation>
         </xs:attribute>
         <xs:attribute name="Method" type="UploadMethodType" use="required">
-            <xs:annotation><xs:documentation>Upload protocol: bits (BITS/HTTP), filecopy (SMB file copy) or rest (HTTP(S) dialog of rest steps).</xs:documentation></xs:annotation>
+            <xs:annotation><xs:documentation>Upload protocol: bits (BITS over HTTP(S), or to a Windows share with a file:// server), filecopy (SMB file copy) or rest (HTTP(S) dialog of rest steps).</xs:documentation></xs:annotation>
         </xs:attribute>
         <xs:attribute name="Server" type="UploadServerType" use="optional">
             <xs:annotation><xs:documentation>Target server URL including scheme and host (e.g. https://server.example.com or file://\\server\share). Environment variables are expanded (e.g. %ORC_UPLOAD_SERVER%). For method="rest" it must be a bare host[:port], and http:// requires insecure="true".</xs:documentation></xs:annotation>
@@ -781,19 +781,19 @@
             </xs:simpleType>
         </xs:attribute>
         <xs:attribute name="User" type="xs:string" use="optional">
-            <xs:annotation><xs:documentation>Username for authenticated upload.</xs:documentation></xs:annotation>
+            <xs:annotation><xs:documentation>Account used to sign in to the server, with password. Not expanded from environment variables. DFIR-ORC never signs in with its own identity (the computer account when run as SYSTEM): without user and password, filecopy and bits to a file:// server connect anonymously (null session), bits over http(s) is refused unless authscheme="anonymous", and rest is anonymous. Refused at embed time: user without password (or the reverse) for filecopy, bits and the rest ntlm, kerberos and negotiate schemes; a rest upload with user or password and no explicit authscheme.</xs:documentation></xs:annotation>
         </xs:attribute>
         <xs:attribute name="Password" type="xs:string" use="optional">
-            <xs:annotation><xs:documentation>Password for authenticated upload.</xs:documentation></xs:annotation>
+            <xs:annotation><xs:documentation>Password of user. The two go together, see user. Not expanded from environment variables; it can be read from the configured binary, so use a dedicated account with write access only to the upload location.</xs:documentation></xs:annotation>
         </xs:attribute>
         <xs:attribute name="Authscheme" type="AuthSchemeType" use="optional">
-            <xs:annotation><xs:documentation>HTTP authentication scheme: anonymous, basic, ntlm, kerberos, negotiate, or awsv4 (AWS SigV4 for S3 compatible servers, method="rest" only, not available on XP).</xs:documentation></xs:annotation>
+            <xs:annotation><xs:documentation>Authentication scheme: anonymous, basic, ntlm, kerberos, negotiate, or awsv4 (AWS SigV4 for S3 compatible servers, method="rest" only, not available on XP). Default (10.4.1): for filecopy and bits, anonymous without user and password and negotiate with them; for rest, anonymous, and a rest upload with user or password must set it explicitly. ntlm, kerberos and negotiate require user and password. On a Windows share (filecopy, bits to file://), kerberos requires user and password and blocks NTLM on Windows 11 24H2 / Server 2025 and later (older Windows still allow NTLM, with a warning); outside a domain write the user user@REALM. With bits over http(s), kerberos means negotiate. With awsv4, user and password are ignored (ToolEmbed warns).</xs:documentation></xs:annotation>
         </xs:attribute>
         <xs:attribute name="Operation" type="OperationType" use="optional">
             <xs:annotation><xs:documentation>File operation after successful upload: copy (leave source intact) or move (delete source after upload).</xs:documentation></xs:annotation>
         </xs:attribute>
         <xs:attribute name="Mode" type="ModeType" use="optional">
-            <xs:annotation><xs:documentation>Upload timing: sync (wait for upload to complete before proceeding) or async (upload in background).</xs:documentation></xs:annotation>
+            <xs:annotation><xs:documentation>Upload timing: sync (default, wait for the upload to complete) or async (a BITS upload may finish after DFIR-ORC exits). Refused with rest. Since 10.4.1 async runs synchronously, with a ToolEmbed warning, for filecopy and for bits to a file:// server without user and password; bits to a file:// server with them also runs as a synchronous file copy when the host cannot store the credential.</xs:documentation></xs:annotation>
         </xs:attribute>
         <xs:attribute name="Include" type="xs:string" use="optional">
             <xs:annotation><xs:documentation>Wildcard pattern for archive file names to include in the upload.</xs:documentation></xs:annotation>
@@ -866,6 +866,9 @@
         </xs:attribute>
         <xs:attribute name="retry_delay" type="UploadRetryDelayType" use="optional">
             <xs:annotation><xs:documentation>Seconds to wait between retries of this entry (default: 30, at most 1800).</xs:documentation></xs:annotation>
+        </xs:attribute>
+        <xs:attribute name="keep_former_jobs" type="YesNoTrueFalseType" use="optional">
+            <xs:annotation><xs:documentation>BITS only, ignored with a warning for another method (default: no, added in 10.4.1). By default a run cancels the BITS jobs left by former runs (those described "DFIR-ORC upload") and deletes the credentials stored for them before its first BITS upload. Yes leaves them: former jobs keep retrying with their stored credentials, which accumulate on the host. Set it on a run that overlaps another one uploading with BITS.</xs:documentation></xs:annotation>
         </xs:attribute>
     </xs:complexType>
 
